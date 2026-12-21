@@ -1,8 +1,10 @@
 # ResolveAI
 
-[Private interactive demo](https://resolveai-support-727.inquisitivehummingbird16.chatgpt.site)
+[Private support desk](https://resolveai-support-727.inquisitivehummingbird16.chatgpt.site)
 
-The hosted demo runs in the browser and stores the last 100 tickets locally. Use fictional data. Escalation marks a queue for review without contacting anyone. Processing time measures the browser engine alone.
+The hosted Cloudflare Worker uses D1 for tickets and internal notes. Search by question, queue or ID, filter by priority or status, review escalations and browse 510 synthetic articles. The server runs the same deterministic engine as the local fallback. No email is sent. Use fictional data. Previous browser-local history is separate.
+
+Run `cd demo && node build.cjs && node test.mjs` with Node 22.14+ to exercise the Worker against SQLite. The hosted entry point is built from desk.html, dist/engine.js and worker.mjs. The FastAPI/Next.js app below is separate.
 
 ## Local app
 

@@ -1,0 +1,12 @@
+CREATE TABLE cases (
+ id INTEGER PRIMARY KEY AUTOINCREMENT,
+ question TEXT NOT NULL,
+ priority TEXT NOT NULL,
+ category TEXT NOT NULL,
+ status TEXT NOT NULL,
+ answer TEXT NOT NULL,
+ source TEXT NOT NULL,
+ auto INTEGER NOT NULL,
+ note TEXT NOT NULL DEFAULT '',
+ created INTEGER NOT NULL
+);
