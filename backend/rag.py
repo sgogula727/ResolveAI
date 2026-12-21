@@ -4,6 +4,7 @@ import httpx
 from typing import Any
 
 from sqlalchemy import select
+from sqlalchemy.orm import joinedload
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .config import settings
@@ -155,7 +156,7 @@ async def search_chunks(
     if not query:
         return []
 
-    result = await session.execute(select(DocumentChunk).order_by(DocumentChunk.id))
+    result = await session.execute(select(DocumentChunk).options(joinedload(DocumentChunk.document)).order_by(DocumentChunk.id))
     chunks = result.scalars().all()
     if not chunks:
         return []

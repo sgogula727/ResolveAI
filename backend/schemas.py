@@ -37,7 +37,7 @@ class TicketResponse(BaseModel):
     resolution_summary: Optional[str]
 
     class Config:
-        orm_mode = True
+        from_attributes = True
 
 
 class DocumentCreate(BaseModel):
@@ -56,7 +56,7 @@ class DocumentResponse(BaseModel):
     created_at: datetime
 
     class Config:
-        orm_mode = True
+        from_attributes = True
 
 
 class DocumentChunkResponse(BaseModel):
@@ -65,7 +65,7 @@ class DocumentChunkResponse(BaseModel):
     chunk_text: str
 
     class Config:
-        orm_mode = True
+        from_attributes = True
 
 
 class AgentActionResponse(BaseModel):
@@ -77,7 +77,7 @@ class AgentActionResponse(BaseModel):
     created_at: datetime
 
     class Config:
-        orm_mode = True
+        from_attributes = True
 
 
 class MetricResponse(BaseModel):
@@ -88,4 +88,4 @@ class MetricResponse(BaseModel):
     created_at: datetime
 
     class Config:
-        orm_mode = True
+        from_attributes = True

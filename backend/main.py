@@ -17,7 +17,6 @@ from .schemas import (
     TicketResponse,
     TicketUpdate,
 )
-from .tools import save_upload_file
 
 app = FastAPI(title="ResolveAI Backend", version="0.1.0")
 
@@ -123,6 +122,7 @@ async def list_ticket_actions(
     ticket = await session.get(Ticket, ticket_id)
     if not ticket:
         raise HTTPException(status_code=404, detail="Ticket not found")
+    await session.refresh(ticket, ["actions"])
     return ticket.actions
 
 @app.get("/tickets/{ticket_id}/metrics", response_model=list[MetricResponse])
@@ -133,6 +133,7 @@ async def list_ticket_metrics(
     ticket = await session.get(Ticket, ticket_id)
     if not ticket:
         raise HTTPException(status_code=404, detail="Ticket not found")
+    await session.refresh(ticket, ["metrics"])
     return ticket.metrics
 
 @app.post("/documents", response_model=DocumentResponse)
@@ -155,7 +156,6 @@ async def upload_document(
     session: AsyncSession = Depends(get_session),
 ) -> DocumentResponse:
     payload = await file.read()
-    save_upload_file(file.filename, payload)
     content = payload.decode("utf-8", errors="replace")
     document = await create_document(
         session,
