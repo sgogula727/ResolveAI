@@ -42,3 +42,15 @@ def test_offline_workflows(monkeypatch):
             path = f"/tickets/{ticket['id']}"
             assert len(client.get(path + "/actions").json()) == 3
             assert len(client.get(path + "/metrics").json()) == 3
+
+
+def test_tool_dispatch():
+    from backend.models import Ticket
+    from backend.tools import dispatch
+    ticket = Ticket(priority="normal")
+    args = dict(tool="resolve", category="billing", ai_response="Open Billing.")
+    assert dispatch(ticket, args, True) == "resolve"
+    assert ticket.resolved and ticket.category == "billing"
+    assert dispatch(ticket, args, False) == "escalate"
+    assert ticket.escalated and not ticket.resolved
+    assert dispatch(ticket, dict(args, tool="unknown"), True) == "escalate"
