@@ -1,74 +1,183 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ResolveAI • Support workspace</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#f5f6fb;color:#172440;font:16px/1.5 system-ui}header{background:#142342;color:white;padding:20px max(5%,(100% - 1120px)/2);font-size:22px;font-weight:750}header span{color:#72eed1}header small{float:right;margin-top:6px}small,label{font-size:14px;font-weight:500}main{width:min(1120px,92%);margin:32px auto}button,input,textarea,select{font:inherit;border:1px solid #d8deeb;border-radius:9px;background:white;color:inherit;padding:10px 13px;max-width:100%}button{cursor:pointer;font-size:14px;font-weight:600}button:hover,.selected{background:#edf0ff;color:#354bc5}button:disabled{opacity:.55}button.primary{background:#394ed7;color:white;border-color:transparent}nav,.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}nav button{background:none;border:0}nav{margin-bottom:24px;border-bottom:1px solid #dde2ee;padding-bottom:14px}.right{margin-left:auto}h1{font-size:30px;letter-spacing:-1px;margin:0}h2{font-size:19px;margin:0 0 12px}p{margin:8px 0 18px;white-space:pre-wrap;overflow-wrap:anywhere}#stats,.split{display:grid;gap:16px;margin:20px 0;grid-template-columns:repeat(4,1fr)}.split{grid-template-columns:minmax(0, 1fr) minmax(0,1.2fr)}section,article,dialog{background:white;border:1px solid #dde2ee;border-radius:15px;padding:22px;min-width:0}article,.muted,section small{color:#56637c;font-size:14px}strong{display:block;font-size:28px;color:#172440}#list{max-height:550px;overflow:auto}#list button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #e7eaf1;padding:15px 12px;overflow-wrap:anywhere}#list small{display:block;margin-bottom:5px;font-weight:400}#search{flex:1;min-width:150px}textarea{width:100%;display:block;margin:8px 0 16px}dialog{width:min(510px,94%);color:inherit}dialog::backdrop{background:#14234277}mark{background:#dbf8ee;color:#08664e;border-radius:20px;font-size:14px;padding:4px 10px}mark.review{background:#fff1d8;color:#934807}#error{color:#a22}#detail{align-self:start}#detail h2{overflow-wrap:anywhere;margin-top:14px}.response{background:#f2f5ff;padding:16px;border-radius:10px}footer{font-size:14px;color:#576583} @media(max-width:720px){.split{grid-template-columns:1fr}#list{max-height:255px}#stats{grid-template-columns:1fr 1fr;gap:8px}article,section{padding:14px}header small{font-size:12px}nav{gap:2px}}
-</style>
-<header><span>◈</span> Resolve<span>AI</span><small>Private workspace</small></header>
-<main><nav><button id="inbox">Tickets</button><button id="kb">Knowledge base</button><button class="right" id="refresh">Refresh</button></nav>
-<div class="bar"><h1 id="heading">Support desk</h1><button class="primary right" id="create">+ New ticket</button></div>
-<div id="error" role="alert"></div><div id="stats"></div>
-<div class="bar"><input type="search" id="search" placeholder="Search tickets or articles" aria-label="Search">
-<select id="filter" aria-label="Status"><option value="">All statuses</option><option value="escalated">Needs review</option><option value="resolved">Resolved</option></select>
-<select id="priority" aria-label="Priority"><option value="">All priorities</option><option>normal</option><option>high</option><option>urgent</option></select></div>
-<div class="split"><section id="list">Loading workspace…</section><section id="detail"></section></div>
-<footer>Server-side matching uses 510 sample articles. Review notes stay internal. No emails are sent.</footer>
-<dialog id="modal"><form id="form"><div class="bar"><h2>Create ticket</h2><button type="button" class="right" id="close">Close</button></div>
-<label>Customer question<textarea required maxlength="1500" id="q" rows="5" placeholder="How do I download my invoice?"></textarea></label>
-<div id="examples" class="bar"></div><br><div class="bar"><label>Priority <select id="level"><option>normal</option><option>high</option><option>urgent</option></select></label><button class="primary right">Submit ticket</button></div></form></dialog>
-<script>
-const $=id=>document.getElementById(id)
-const make=(tag,text,cls='')=>{const e=document.createElement(tag);e.textContent=text;e.className=cls;return e}
-let tickets=[],articles=[],library=false,active
-function render(){
- const n=tickets.length
- $('stats').replaceChildren()
- for(const [k,v] of [['All tickets',n],['Needs review',tickets.filter(t=>t.status==='escalated').length],['Auto-resolved',n?Math.round(100*tickets.filter(t=>t.auto).length/n)+'%':'—'],['KB articles',articles.length]]){
- const a=make('article',k);a.append(make('strong',v));$('stats').append(a)}
- $('heading').textContent=library?'Knowledge base':'Support desk'
- $('kb').className=library?'selected':'';$('inbox').className=library?'':'selected'
- $('priority').hidden=$('filter').hidden=library
- const results=(library?articles:tickets).filter(t=>[t.question,t.title,t.category,t.team,t.answer,t.id].join(' ').toLowerCase().includes($('search').value.toLowerCase())&&(library||(!$('filter').value||t.status===$('filter').value)&&(!$('priority').value||t.priority===$('priority').value)))
- if(!results.includes(active))active=results[0]
- $('list').replaceChildren();const d=$('detail');d.replaceChildren()
- if(!active){
- $('list').textContent=n||library?'No matching results':'Your queue is empty.'
- d.append(make('h2','Try the support workflow'),make('p','Submit a password question for an automatic answer or a refund request for manual review.'))
- const b=make('button','Create ticket');b.onclick=()=>$('create').click();d.append(b);return}
- for(const t of results){
- const b=make('button','',active===t?'selected':'')
- b.append(make('small',library?t.team:'#'+t.id+' · '+t.category+' · '+t.priority+' · '+t.status),(t.title||t.question).slice(0,95))
- b.onclick=()=>{active=t;render()};$('list').append(b)}
- const t=active
- if(library){d.append(make('small',t.team),make('h2',t.title),make('p',t.answer));return}
- d.append(make('mark',t.status,t.status==='resolved'?'':'review'),make('h2',t.question),make('small',new Date(t.created).toLocaleString()+' · '+t.category),make('p',t.answer,'response'),make('p','Initial decision · '+t.source,'muted'))
- const note=make('textarea','');note.value=t.note;note.maxLength=2000;note.rows=3
- const label=make('label','Internal note');label.append(note)
- const save=make('button','Save note'),toggle=make('button',t.status==='resolved'?'Reopen':'Mark resolved','primary'),bar=make('div','','bar')
- const update=action=>sync({id:t.id,action,note:note.value})
- save.onclick=()=>update(t.status);toggle.onclick=()=>update(t.status==='resolved'?'escalated':'resolved')
- bar.append(save,toggle);d.append(label,bar)
-}
-function reset(){for(const id of ['filter','priority','search'])$(id).value='';active=null}
-async function sync(body){
- $('error').textContent=''
- document.querySelectorAll('button').forEach(b=>b.disabled=true)
- try{
- if(body){
- const r=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
- if(!r.ok)throw Error('Could not save ticket.')
- if(body.action==='create'){$('modal').close();$('form').reset();library=false;reset()}}
- const data=await (await fetch('/api')).json()
- const id=active?.id
- tickets=data.tickets;articles=data.articles;active=tickets.find(t=>t.id===id);render()
- }catch(e){$('modal').close();$('error').textContent='Could not sync. Refresh to check the latest saved state.'}
- finally{document.querySelectorAll('button').forEach(b=>b.disabled=false)}
-}
-$('form').onsubmit=e=>{e.preventDefault();if($('q').value.trim())sync({action:'create',question:$('q').value,priority:$('level').value})}
-$('close').onclick=()=>$('modal').close()
-$('create').onclick=()=>$('modal').showModal()
-for(const [k,q] of [['Password','I forgot my password'],['Refund','I was charged twice. Please refund me.'],['Invoice','How do I download an invoice?']]){
- const b=make('button',k);b.type='button';b.onclick=()=>$('q').value=q;$('examples').append(b)}
-for(const id of ['priority','filter','search'])$(id).oninput=render
-for(const id of ['kb','inbox'])$(id).onclick=()=>{library=id==='kb';reset();render()}
-$('refresh').onclick=()=>sync()
-sync()
-</script></html>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ResolveAI · Customer support</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script defer src="/passkey.js"></script>
+    <script defer src="/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <nav>
+        <a class="brand" href="/"><i>✳</i> Resolve<span>AI</span></a>
+        <div class="row" id="nav"></div>
+      </nav>
+    </header>
+    <main>
+      <div id="error" role="alert"></div>
+      <div id="home" hidden>
+        <div class="hero">
+          <div>
+            <div class="eyebrow">CUSTOMER SUPPORT</div>
+            <h1>Quick answers.<br /><em>Human backup.</em></h1>
+            <p>
+              ResolveAI answers common questions from a help library. When a
+              customer needs a person, your team gets the conversation in one
+              shared inbox.
+            </p>
+            <div class="row">
+              <a class="btn primary" href="/demo">Try Live Demo</a
+              ><a class="btn" href="/signup">Create workspace</a>
+            </div>
+            <small>No signup needed for the demo.</small>
+          </div>
+          <div class="illustration">
+            <section class="preview">
+              <div class="row">
+                <i>✳</i><b>Support chat</b><small class="right">Example</small>
+              </div>
+              <div class="bubble mine">Where can I find my invoice?</div>
+              <div class="bubble">
+                Open Billing, then Invoice history. Choose Download PDF beside
+                the payment.
+              </div>
+              <div class="bubble mine">I was charged twice.</div>
+              <div class="bubble">
+                I’ll send this to the billing team for review.
+              </div>
+              <div class="route">
+                ● &nbsp; Billing queue &nbsp; / &nbsp; Needs review
+              </div>
+            </section>
+          </div>
+        </div>
+        <div class="features">
+          <article>
+            <b>Customer chat</b>
+            <p>
+              Share a support link. Customers can ask a question and return in
+              the same browser for replies.
+            </p>
+          </article>
+          <article>
+            <b>Agent inbox</b>
+            <p>
+              Filter by priority, send replies, keep private notes and reopen
+              conversations.
+            </p>
+          </article>
+          <article>
+            <b>Private workspaces</b>
+            <p>
+              Use a passkey to sign in. Each workspace has its own inbox and
+              customer link.
+            </p>
+          </article>
+        </div>
+      </div>
+      <section id="auth" hidden>
+        <i>✳</i>
+        <h2 id="authTitle"></h2>
+        <p id="help"></p>
+        <form id="sign">
+          <label id="field"
+            ><span id="label"></span><input id="identity" maxlength="64"
+          /></label>
+          <button class="primary" id="continue"></button>
+        </form>
+        <p id="alternate"></p>
+      </section>
+      <div id="desk" hidden>
+        <div class="row">
+          <h2 id="title"></h2>
+          <button id="share" class="right" hidden>Copy customer link</button>
+        </div>
+        <div class="row tabs" id="tabs">
+          <button id="chatTab">Customer chat</button
+          ><button id="agentTab">Agent dashboard</button
+          ><button id="kbTab">Knowledge base</button
+          ><button class="right" id="refresh">Refresh</button>
+        </div>
+        <p id="hint"></p>
+        <div id="chat" hidden>
+          <section>
+            <div class="row">
+              <b id="chatTitle">New question</b
+              ><select
+                id="history"
+                class="right"
+                aria-label="Chat history"
+              ></select>
+            </div>
+            <div id="messages" aria-live="polite"></div>
+            <div class="row" id="chips"></div>
+            <form id="send" class="row">
+              <input
+                id="question"
+                maxlength="1500"
+                placeholder="Ask a support question…"
+                aria-label="Your message"
+                required
+              /><button class="primary">Send</button>
+            </form>
+          </section>
+        </div>
+        <div id="agent" hidden>
+          <div id="stats"></div>
+          <div class="row">
+            <input
+              type="search"
+              id="search"
+              placeholder="Search tickets or articles"
+              aria-label="Search"
+            />
+            <select id="filter" aria-label="Status">
+              <option value="">All statuses</option>
+              <option value="escalated">Needs review</option>
+              <option value="resolved">Resolved</option>
+            </select>
+            <select id="priority" aria-label="Priority">
+              <option value="">All priorities</option>
+              <option>normal</option>
+              <option>high</option>
+              <option>urgent</option></select
+            ><button id="new">New ticket</button>
+          </div>
+          <div class="split">
+            <section id="list"></section>
+            <section id="detail"></section>
+          </div>
+        </div>
+      </div>
+      <dialog id="modal">
+        <form id="form">
+          <div class="row">
+            <h3>Create ticket</h3>
+            <button type="button" class="right" id="close">Close</button>
+          </div>
+          <label
+            >Customer question<textarea
+              required
+              maxlength="1500"
+              id="q"
+              rows="4"
+            ></textarea>
+          </label>
+          <div class="row">
+            <select aria-label="Ticket priority" id="level">
+              <option>normal</option>
+              <option>high</option>
+              <option>urgent</option></select
+            ><button class="primary right">Submit ticket</button>
+          </div>
+        </form>
+      </dialog>
+      <footer>
+        Portfolio project &nbsp;·&nbsp; 510 sample help articles &nbsp;·&nbsp;
+        Use fictional data only
+      </footer>
+    </main>
+  </body>
+</html>

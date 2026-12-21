@@ -4,7 +4,11 @@
 
 ## Cloudflare deployment
 
-The password-protected Cloudflare Worker stores tickets and notes in D1. Everyone with the shared login can see the whole queue. Search by ticket number, question or queue, filter by priority and status, review escalations and browse 510 sample articles. The deployed version uses deterministic matching. Use fictional tickets. No email is sent.
+[Try the public demo](https://resolveai-727.sgogula727.workers.dev/demo) without an account. Ask a question, switch to Agent dashboard, send a reply and return to Customer chat. Demo tickets live in the current browser. Use fictional data only.
+
+[Create a workspace](https://resolveai-727.sgogula727.workers.dev/signup) with a company name and a passkey. Keep the passkey backed up. Each registration creates one isolated D1 workspace with one owner. There are no team invitations or recovery flow. Names are display labels and do not verify company identity.
+
+Use **Copy customer link** in the dashboard. Anyone with the link can submit a ticket. A browser cookie identifies returning customers for 30 days. Select a previous question from chat history to see replies. Agents can refresh the queue, reply, leave private notes and reopen issues. The dashboard shows the latest 500 tickets and customer history shows up to 50. The same 510 synthetic articles and deterministic matching rules apply across workspaces. No email is sent.
 
 From `demo/` with Node 22.14+ run the following to test and deploy to the configured account.
 
@@ -16,9 +20,9 @@ npx wrangler d1 migrations apply DB --remote
 npx wrangler deploy
 ```
 
-The Worker requires HTTP Basic authentication with username `admin`. The password is stored as the Wrangler secret `DESK_PASSWORD`. To rotate it, use `npx wrangler secret put DESK_PASSWORD` and update your private password record. The initial deployment used a local ignored `.dev.vars.json` file. Never commit credentials.
+The original queue remains available at `/admin` with its existing password. The password is stored as the Wrangler secret `DESK_PASSWORD`. To rotate it, use `npx wrangler secret put DESK_PASSWORD` and update your private password record. The initial deployment used a local ignored `.dev.vars.json` file. Never commit credentials.
 
-The Worker entry point combines desk.html, dist/engine.js and worker.mjs. The FastAPI and Next.js app below runs separately.
+To run the Chrome integration test, apply migrations with `npx wrangler d1 migrations apply DB --local`, start `npx wrangler dev --local --port 8792` and run `node browser-test.mjs` in another terminal from demo/. The FastAPI and Next.js app below runs separately.
 
 ## Local app
 

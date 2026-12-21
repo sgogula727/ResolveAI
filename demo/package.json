@@ -1,7 +1,13 @@
 {
   "devDependencies": {
+    "playwright-core": "^1.66.1",
+    "prettier": "^3.10.3",
     "wrangler": "^4.172.1"
   },
   "name": "sgogula727",
-  "private": true
+  "private": true,
+  "dependencies": {
+    "@simplewebauthn/browser": "^13.3.0",
+    "@simplewebauthn/server": "^13.3.3"
+  }
 }

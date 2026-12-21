@@ -1,14 +1,16 @@
 {
   "name": "resolveai-727",
-  "main": "dist/server/index.js",
+  "main": "dist/server/index.mjs",
   "compatibility_date": "2025-09-01",
   "workers_dev": true,
   "preview_urls": false,
-  "build": {"command":"node build.cjs"},
-  "d1_databases": [{
-    "binding":"DB",
-    "database_name":"resolveai-727-tickets",
-    "database_id":"5f169a0d-a838-4886-a43e-8c41e2073356",
-    "migrations_dir":"drizzle"
-  }]
+  "build": { "command": "node build.cjs" },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "resolveai-727-tickets",
+      "database_id": "5f169a0d-a838-4886-a43e-8c41e2073356",
+      "migrations_dir": "drizzle",
+    },
+  ],
 }
