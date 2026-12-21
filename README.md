@@ -1,10 +1,14 @@
 # ResolveAI
 
-[Private support desk](https://resolveai-support-727.inquisitivehummingbird16.chatgpt.site)
+[Open ResolveAI](https://sgogula727.github.io/ResolveAI/)
 
-The hosted Cloudflare Worker uses D1 for tickets and internal notes. Search by question, queue or ID, filter by priority or status, review escalations and browse 510 synthetic articles. The server runs the same deterministic engine as the local fallback. No email is sent. Use fictional data. Previous browser-local history is separate.
+The public GitHub Pages app runs entirely in your browser. Each visitor has a separate local queue. Search tickets by question, queue or ID, filter by priority or status, save internal notes, review escalations and browse 510 synthetic articles. Use fictional data only. Clearing browser storage removes local tickets. No email is sent.
 
-Run `cd demo && node build.cjs && node test.mjs` with Node 22.14+ to exercise the Worker against SQLite. The hosted entry point is built from desk.html, dist/engine.js and worker.mjs. The FastAPI/Next.js app below is separate.
+Run `node demo/pages.cjs` to test and regenerate the standalone page after changing the desk, matching engine or browser adapter. GitHub Pages publishes `docs/` on main.
+
+## Optional server implementation
+
+The separate Worker uses D1 for tickets and internal notes. Deploy only behind access controls. Run `cd demo && node build.cjs && node test.mjs` with Node 22.14+ to exercise the Worker against SQLite. The hosted entry point is built from desk.html, dist/engine.js and worker.mjs. The FastAPI/Next.js app below is separate.
 
 ## Local app
 
