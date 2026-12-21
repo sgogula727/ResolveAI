@@ -109,6 +109,10 @@ function startDesk() {
     busy = false;
   const key = "resolveai:demo:v2";
   $("desk").hidden = false;
+  $("tour").hidden = !demo;
+  if (demo) document.title = "Try ResolveAI · Customer chat and agent inbox";
+  if (customer) $("tabs").hidden = true;
+  let intro = "";
   $("title").textContent = demo ? "Live demo" : "Loading…";
   $("chatTab").hidden = !demo;
   $("agentTab").hidden = $("kbTab").hidden = customer;
@@ -195,6 +199,10 @@ function startDesk() {
     $("agent").hidden = view === "chat";
     for (const tab of ["chat", "agent", "kb"])
       $(tab + "Tab").className = tab === view ? "selected" : "";
+    $("hint").hidden = demo && view === "chat";
+    $("refresh").hidden = view === "chat";
+    $("chat").classList.toggle("guided", demo);
+    $("title").hidden = demo && view === "chat";
     $("hint").textContent = demo
       ? "Demo tickets stay in this browser. Switch between customer and agent to see both sides."
       : customer
@@ -215,7 +223,14 @@ function startDesk() {
         m.message,
         "bubble" + ((m.role === "Customer") !== agent ? " mine" : ""),
       );
-      el.prepend(make("b", m.role + "\n"));
+      if (agent) el.prepend(make("b", m.role + "\n"));
+      else if (m.role !== "Customer")
+        el.prepend(
+          make(
+            "small",
+            m.role === "Assistant" ? "Support assistant" : "Support agent",
+          ),
+        );
       return el;
     });
   }
@@ -228,28 +243,79 @@ function startDesk() {
       ),
     );
     $("history").value = t ? t.id : "";
+    $("supportName").textContent = demo
+      ? "ResolveAI Support"
+      : $("title").textContent;
     $("chatTitle").textContent = t
-      ? "#" + t.id + " · " + t.status
-      : "Support chat";
-    $("messages").replaceChildren(
-      ...(t
-        ? bubbles(t, false)
-        : [make("div", "Hi! What can I help you with today?", "bubble")]),
+      ? "#" +
+        t.id +
+        " · " +
+        (t.status === "resolved" ? "Resolved" : "Awaiting review")
+      : "Automated assistant";
+    $("history").parentElement.hidden = !tickets.length;
+    const greeting = make(
+      "div",
+      "Hi there! What can I help you with today?",
+      "bubble",
     );
-    $("messages").scrollTop = $("messages").scrollHeight;
+    greeting.prepend(make("small", "Support assistant"));
+    const messages = $("messages");
+    messages.replaceChildren(greeting);
+    if (t) messages.append(...bubbles(t, false));
+    else if (intro)
+      messages.append(
+        make("div", intro, "bubble mine"),
+        make(
+          "div",
+          "I can help with account access, invoices and billing. What’s going on?",
+          "bubble",
+        ),
+      );
     $("question").placeholder = t
-      ? "Follow up with an agent…"
-      : "Ask a support question…";
+      ? "Add a follow-up for the agent…"
+      : "Write a message…";
     $("chips").hidden = !!t;
+    $("next").replaceChildren();
+    if (t) {
+      const action = make("button", "");
+      if (t.status === "resolved") {
+        action.textContent = "I still need help";
+        action.onclick = () =>
+          sync({
+            action: "reply",
+            id: t.id,
+            message: "I still need help with this. Could someone take a look?",
+          });
+      } else if (demo) {
+        action.textContent = "View in agent dashboard";
+        action.onclick = () => $("agentTab").click();
+      } else {
+        action.textContent = "Check for replies";
+        action.onclick = () => sync();
+      }
+      $("next").append(action);
+    }
+    $("stream").scrollTop = t ? $("stream").scrollHeight : 0;
   }
-  $("history").onchange = () => {
-    conversation = Number($("history").value);
+  function selectChat(id) {
+    intro = "";
+    conversation = id;
+    $("question").value = "";
     renderChat();
-  };
+    $("question").focus();
+  }
+  $("startOver").onclick = () => selectChat(null);
+  $("history").onchange = () => selectChat(Number($("history").value));
   for (const [label, q] of [
-    ["Reset password", "I forgot my password"],
-    ["Get invoice", "How do I download my invoice?"],
-    ["Request refund", "I was charged twice. Please refund me."],
+    [
+      "I forgot my password",
+      "I forgot my password. How do I get back into my account?",
+    ],
+    ["Where’s my invoice?", "Where can I find my invoice?"],
+    [
+      "I was charged twice",
+      "I was charged twice for the same order. Can you help?",
+    ],
   ]) {
     const button = make("button", label);
     button.onclick = () => {
@@ -258,18 +324,37 @@ function startDesk() {
     };
     $("chips").append(button);
   }
+  $("question").onkeydown = (e) => {
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+      e.preventDefault();
+      $("send").requestSubmit();
+    }
+  };
   $("send").onsubmit = async (e) => {
     e.preventDefault();
     const message = $("question").value.trim();
+    if (!message) return;
     if (
-      message &&
-      (await sync(
+      !conversation &&
+      /^(hi|hey|hello|good (morning|afternoon|evening))( there)?[!.? ]*$/i.test(
+        message,
+      )
+    ) {
+      intro = message;
+      $("question").value = "";
+      renderChat();
+      return;
+    }
+    if (
+      await sync(
         conversation
           ? { action: "reply", id: conversation, message }
           : { action: "create", question: message, priority: "normal" },
-      ))
-    )
+      )
+    ) {
       $("question").value = "";
+      $("question").focus();
+    }
   };
   function renderInbox() {
     const library = view === "kb",

@@ -3,6 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Try both sides of a support conversation. Ask a question, review the ticket and reply as an agent in the free ResolveAI demo."
+    />
     <title>ResolveAI · Customer support</title>
     <link rel="stylesheet" href="/style.css" />
     <script defer src="/passkey.js"></script>
@@ -23,15 +27,16 @@
             <div class="eyebrow">CUSTOMER SUPPORT</div>
             <h1>Quick answers.<br /><em>Human backup.</em></h1>
             <p>
-              ResolveAI answers common questions from a help library. When a
-              customer needs a person, your team gets the conversation in one
-              shared inbox.
+              A customer needs an invoice. Another sees two charges for the same
+              order. ResolveAI can show the first customer where to find the PDF
+              and send the second conversation to billing, with the original
+              question attached.
             </p>
             <div class="row">
               <a class="btn primary" href="/demo">Try Live Demo</a
               ><a class="btn" href="/signup">Create workspace</a>
             </div>
-            <small>No signup needed for the demo.</small>
+            <small>Try both sides of a conversation. No account needed.</small>
           </div>
           <div class="illustration">
             <section class="preview">
@@ -43,9 +48,10 @@
                 Open Billing, then Invoice history. Choose Download PDF beside
                 the payment.
               </div>
-              <div class="bubble mine">I was charged twice.</div>
+              <div class="bubble mine">What if I was charged twice?</div>
               <div class="bubble">
-                I’ll send this to the billing team for review.
+                A second charge needs a closer look. I’ve sent your message to
+                the billing queue.
               </div>
               <div class="route">
                 ● &nbsp; Billing queue &nbsp; / &nbsp; Needs review
@@ -57,22 +63,22 @@
           <article>
             <b>Customer chat</b>
             <p>
-              Share a support link. Customers can ask a question and return in
-              the same browser for replies.
+              Share one link with customers. They can ask for help without an
+              account and reopen earlier conversations in the same browser.
             </p>
           </article>
           <article>
             <b>Agent inbox</b>
             <p>
-              Filter by priority, send replies, keep private notes and reopen
-              conversations.
+              See the original question and the automated answer together. Leave
+              a private note, reply to the customer or reopen the ticket.
             </p>
           </article>
           <article>
             <b>Private workspaces</b>
             <p>
-              Use a passkey to sign in. Each workspace has its own inbox and
-              customer link.
+              Create a workspace with a passkey. You get a separate inbox and a
+              customer link. Keep your passkey safe so you can return.
             </p>
           </article>
         </div>
@@ -102,25 +108,91 @@
         </div>
         <p id="hint"></p>
         <div id="chat" hidden>
-          <section>
-            <div class="row">
-              <b id="chatTitle">New question</b
-              ><select
-                id="history"
-                class="right"
-                aria-label="Chat history"
-              ></select>
+          <aside id="tour" hidden>
+            <div class="eyebrow">INTERACTIVE DEMO</div>
+            <h1>From chat to <em>inbox.</em></h1>
+            <p>
+              Start as a customer, then step into the inbox to see what happens
+              next.
+            </p>
+            <div class="step">
+              <span>1</span>
+              <div>
+                <b>Ask for an invoice</b>
+                <p>
+                  See how the assistant finds a help article and gives you the
+                  steps.
+                </p>
+              </div>
             </div>
-            <div id="messages" aria-live="polite"></div>
-            <div class="row" id="chips"></div>
-            <form id="send" class="row">
-              <input
+            <div class="step">
+              <span>2</span>
+              <div>
+                <b>Report a duplicate charge</b>
+                <p>
+                  Start a new chat and choose “I was charged twice”. This one
+                  needs a person.
+                </p>
+              </div>
+            </div>
+            <div class="step">
+              <span>3</span>
+              <div>
+                <b>Reply as the agent</b>
+                <p>
+                  Open the agent dashboard, send a reply, then switch back to
+                  see it here.
+                </p>
+              </div>
+            </div>
+            <small>You play both roles. Demo chats stay in this browser.</small>
+          </aside>
+          <section class="messenger">
+            <div class="chat-head">
+              <i aria-hidden="true">✳</i>
+              <div>
+                <b id="supportName">ResolveAI Support</b
+                ><small id="chatTitle"></small>
+              </div>
+              <button id="startOver" class="right">+ New chat</button>
+            </div>
+            <div class="past">
+              <label for="history">Conversations</label
+              ><select id="history"></select>
+            </div>
+            <div id="stream">
+              <div id="messages" aria-live="polite"></div>
+              <div id="chips"></div>
+              <div id="next" class="row"></div>
+            </div>
+            <form id="send">
+              <textarea
                 id="question"
                 maxlength="1500"
-                placeholder="Ask a support question…"
+                rows="1"
+                placeholder="Write a message…"
                 aria-label="Your message"
                 required
-              /><button class="primary">Send</button>
+              ></textarea>
+              <button
+                class="primary"
+                aria-label="Send message"
+                title="Send message"
+              >
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  width="20"
+                  height="20"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M3 4l18 8-18 8 3-8-3-8Zm3 8h15" />
+                </svg>
+              </button>
             </form>
           </section>
         </div>
@@ -174,10 +246,6 @@
           </div>
         </form>
       </dialog>
-      <footer>
-        Portfolio project &nbsp;·&nbsp; 510 sample help articles &nbsp;·&nbsp;
-        Use fictional data only
-      </footer>
     </main>
   </body>
 </html>

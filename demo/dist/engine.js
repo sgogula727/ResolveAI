@@ -9,7 +9,7 @@ function vector(text){
   return new Set(terms.map(w=>w.replace(/s$/,'')).map(w=>synonyms[w]||w))
 }
 add('Accounts','reset password','Select Forgot password on the sign-in page. Enter your account email and follow the newest reset link in your inbox.')
-add('Billing','export invoice','Open Billing, select Invoice history and choose Download PDF beside the payment.')
+add('Billing','export invoice','You can get a PDF for each payment. Open Billing, choose Invoice history, then select Download PDF next to the payment you need.')
 add('Billing','cancel subscription','In Billing, open Manage subscription and confirm Cancel at renewal. Check your email for confirmation.')
 add('Billing','edit card','Open Billing and add a payment method. Set the new card as default before removing the old one.')
 add('Accounts','edit email','In Account settings, select Email and verify the new address from your inbox.')
@@ -42,6 +42,7 @@ for(const item of 'dashboard report chart segment campaign survey template form 
 }
 function retrieve(text){
  const q=vector(text)
+ if(q.has('invoice') && /\b(where|find|get|view|see|copy|print)\b/i.test(text)) q.add('export')
  // Binary term vectors. Rank by cosine and require coverage of the entire intent.
  return articles.map(a=>{
    const hits=[...a.vector].filter(w=>q.has(w)).length
@@ -59,8 +60,11 @@ function processCase(text,priority='normal'){
  const resolved=best.complete && !matches[1].complete && !/urgent|high/i.test(priority) &&
  !/refund|charg|hack|fraud|unauthori|compromis|stolen|human|agent|error|fail|broken|still|didn|won.t|doesn|unable|can.t|cannot|wrong|not working/i.test(text)
  const category=resolved?best.team:team
+ const handoff=category==='Billing' && /twice|double|duplicate/i.test(text)
+   ? 'Seeing two charges is worrying. I’ve sent your message to the billing queue for review. If you have the payment date, you can add it here. Please leave out card details.'
+   : 'I’ll need a little help with this one. I’ve sent your question to the '+category+' queue. You can add more details here without starting over.'
  return {category,resolved,escalated:!resolved,status:resolved?'resolved':'escalated',
- ai_response:resolved?best.answer:'This request needs review. It is in the '+category+' queue.',
+ ai_response:resolved?best.answer:handoff,
  resolution_summary:resolved?best.title:'Human review required',
  tools:['retrieve', 'route',resolved?'answer':'escalate'],ms:performance.now()-start}
 }
