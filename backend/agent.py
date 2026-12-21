@@ -1,13 +1,16 @@
 from __future__ import annotations
 
+import asyncio
 import json
+from pathlib import Path
+from time import perf_counter
 from typing import Any
 
 import httpx
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .config import settings
-from .models import AgentAction, DocumentChunk, Ticket
+from .models import AgentAction, DocumentChunk, Metric, Ticket
 from .rag import search_chunks
 
 
@@ -217,5 +220,28 @@ class ResolveAIAgent:
 
 # Expose a convenience function for external callers
 async def run_agent_for_ticket(session: AsyncSession, ticket: Ticket) -> Ticket:
-    agent = ResolveAIAgent()
-    return await agent.process_ticket(session, ticket)
+    started = perf_counter()
+    if settings.mistral_api_key:
+        ticket = await ResolveAIAgent().process_ticket(session, ticket)
+    else:
+        engine = Path(__file__).resolve().parents[1] / "demo/dist/engine.js"
+        process = await asyncio.create_subprocess_exec(
+            "node", str(engine), stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE
+        )
+        payload = {"text": f"{ticket.subject} {ticket.description}", "priority": ticket.priority}
+        output, _ = await process.communicate(json.dumps(payload).encode())
+        if process.returncode:
+            raise RuntimeError("Offline support engine failed")
+        result = json.loads(output)
+        for field in ("category", "status", "resolved", "escalated", "ai_response", "resolution_summary"):
+            setattr(ticket, field, result[field])
+        for tool in result["tools"]:
+            session.add(AgentAction(ticket_id=ticket.id, tool_name=tool,
+                                    input_payload=payload, output_payload=result))
+    session.add_all([
+        Metric(ticket_id=ticket.id, name="processing_ms", value=(perf_counter()-started)*1000),
+        Metric(ticket_id=ticket.id, name="auto_resolved", value=float(ticket.resolved)),
+        Metric(ticket_id=ticket.id, name="escalated", value=float(ticket.escalated)),
+    ])
+    await session.commit()
+    return ticket

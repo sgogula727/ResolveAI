@@ -1,0 +1,43 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ResolveAI · Support desk</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6fa;color:#162341;font:16px/1.55 system-ui}header{background:#142342;color:white;padding:20px max(5%,(100% - 1060px)/2);font-size:21px;font-weight:700}header span{color:#70ead0}small{font-size:14px;font-weight:500}header small{float:right;margin-top:6px}main{width:min(90%,1060px);margin:38px auto}h1{letter-spacing:-1px;margin:0}p{margin:6px 0 22px;color:#50617b}.grid,#stats{display:grid;gap:18px;grid-template-columns:1fr 1fr}#stats{grid-template-columns:repeat(4,1fr);margin-bottom:22px}section,article{background:white;padding:24px;border:1px solid #dce2ec;border-radius:16px}article{font-size:14px;color:#50617b}strong{display:block;font-size:28px;color:#142342}h2{margin:0 0 15px;font-size:19px}textarea,button{font:inherit;border-radius:9px;padding:12px;border:1px solid #ccd6e5;background:white;color:inherit}textarea{width:100%;resize:vertical}button{cursor:pointer;font-size:14px;padding:7px 11px;margin:4px 4px 4px 0}button:hover{background:#edf2ff}button.primary{display:block;background:#344ed3;color:white;width:100%;padding:12px;font-weight:bold;margin-top:18px}#status{display:inline-block;border-radius:20px;padding:4px 12px;font-size:14px;background:#d7f8ed;color:#00604a}#status.warn{background:#fff1d5;color:#8f4800}#reply{margin:20px 0}#source{color:#536683}#history{margin-top:20px}#history button{display:block;width:100%;text-align:left;border:0;border-top:1px solid #e0e5ec;border-radius:0;padding:14px 0;overflow-wrap:anywhere}#history small{float:right;color:#4257ad}#clear{float:right}@media(max-width:740px){.grid{grid-template-columns:1fr}#stats{grid-template-columns:1fr 1fr;gap:8px}article{padding:14px}header small{font-size:12px}}
+</style>
+<header><span>◈</span> Resolve<span>AI</span><small>Browser demo · Offline mode</small></header>
+<main><h1>Support desk</h1><p>Try a customer question against a sample help center. Tickets stay in this browser.</p>
+<div id="stats"></div><div class="grid"><section><h2><label for="question">New ticket</label></h2>
+<textarea id="question" rows="4" maxlength="1500">I forgot my password. How do I get back in?</textarea>
+<div id="samples"></div><button class="primary" id="run">Process ticket</button></section>
+<section aria-live="polite"><h2>Agent response</h2><span id="status">Ready</span><div id="reply">Process a ticket to see the suggested reply and routing decision.</div><small id="source"></small></section></div>
+<section id="history"><button id="clear">Clear history</button><h2>Recent tickets</h2><div id="rows"></div></section>
+</main><script src="engine.js"></script><script>
+const el=id=>document.getElementById(id)
+let tickets=JSON.parse(localStorage.resolveTickets||'[]')
+function show(t){
+ el('status').className=t.resolved?'':'warn'
+ el('status').textContent=t.category+' · '+t.status
+ el('reply').textContent=t.ai_response
+ el('source').textContent=t.resolution_summary+' · '+t.tools.join(' / ')+' · '+t.ms.toFixed(2)+' ms'
+}
+function render(){
+ const n=tickets.length,r=tickets.filter(t=>t.resolved).length
+ el('stats').innerHTML=[['KB chunks',articles.length],['Auto-resolved',n?Math.round(100*r/n)+'%':'—'],['Escalations',n-r],['Avg processing',n?(tickets.reduce((s,t)=>s+t.ms,0)/n).toFixed(2)+' ms':'—']].map(([k,v])=>'<article>'+k+'<strong>'+v+'</strong></article>').join('')
+ el('rows').textContent=n?'':'No tickets yet'
+ for(const t of tickets){
+ const b=document.createElement('button'),s=document.createElement('small')
+ s.textContent=t.status;b.append(s,t.question);b.onclick=()=>{el('question').value=t.question;show(t)}
+ el('rows').append(b)
+ }
+ localStorage.resolveTickets=JSON.stringify(tickets)
+}
+for(const [label,q] of Object.entries({'Password':'I forgot my password','Invoice':'How can I download my receipt?','Workspace':'How do I share a dashboard?','Refund':'I was charged twice and need a refund'})){
+ const b=document.createElement('button');b.textContent=label;b.onclick=()=>el('question').value=q;el('samples').append(b)
+}
+el('run').onclick=()=>{
+ const question=el('question').value.trim()
+ if(!question)return el('question').focus()
+ const t={question,...processCase(question)}
+ tickets=[t,...tickets].slice(0,100);show(t);render()
+}
+el('clear').onclick=()=>{tickets=[];render();location.reload()}
+render()
+</script></html>
