@@ -2,6 +2,13 @@ export default {
  async fetch(request,env){
   const url=new URL(request.url)
   const headers={'cache-control':'private, no-store'}
+  if (!env.DESK_PASSWORD) return new Response('Workspace unavailable', {status:503,headers})
+  const expected = 'Basic ' + btoa('admin:' + env.DESK_PASSWORD)
+  if (request.headers.get('authorization') !== expected) {
+   return new Response('Sign in to ResolveAI', {
+    status:401, headers:{...headers,'www-authenticate':'Basic realm="ResolveAI", charset="UTF-8"'}
+   })
+  }
   const json=(body,status=200)=>Response.json(body,{status,headers})
   if(url.pathname==='/')return new Response(page,{headers:{...headers,'content-type':'text/html; charset=utf-8'}})
   if(url.pathname!=='/api')return new Response('Not found',{status:404})

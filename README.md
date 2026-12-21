@@ -1,14 +1,24 @@
 # ResolveAI
 
-[Open ResolveAI](https://sgogula727.github.io/ResolveAI/)
+[Open ResolveAI](https://resolveai-727.sgogula727.workers.dev)
 
-The public GitHub Pages app runs entirely in your browser. Each visitor has a separate local queue. Search tickets by question, queue or ID, filter by priority or status, save internal notes, review escalations and browse 510 synthetic articles. Use fictional data only. Clearing browser storage removes local tickets. No email is sent.
+## Cloudflare deployment
 
-Run `node demo/pages.cjs` to test and regenerate the standalone page after changing the desk, matching engine or browser adapter. GitHub Pages publishes `docs/` on main.
+The password-protected Cloudflare Worker stores tickets and notes in D1. Everyone with the shared login can see the whole queue. Search by ticket number, question or queue, filter by priority and status, review escalations and browse 510 sample articles. The deployed version uses deterministic matching. Use fictional tickets. No email is sent.
 
-## Optional server implementation
+From `demo/` with Node 22.14+ run the following to test and deploy to the configured account.
 
-The separate Worker uses D1 for tickets and internal notes. Deploy only behind access controls. Run `cd demo && node build.cjs && node test.mjs` with Node 22.14+ to exercise the Worker against SQLite. The hosted entry point is built from desk.html, dist/engine.js and worker.mjs. The FastAPI/Next.js app below is separate.
+```sh
+npm ci
+node build.cjs && node test.mjs
+npx wrangler login
+npx wrangler d1 migrations apply DB --remote
+npx wrangler deploy
+```
+
+The Worker requires HTTP Basic authentication with username `admin`. The password is stored as the Wrangler secret `DESK_PASSWORD`. To rotate it, use `npx wrangler secret put DESK_PASSWORD` and update your private password record. The initial deployment used a local ignored `.dev.vars.json` file. Never commit credentials.
+
+The Worker entry point combines desk.html, dist/engine.js and worker.mjs. The FastAPI and Next.js app below runs separately.
 
 ## Local app
 
